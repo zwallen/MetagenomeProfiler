@@ -39,7 +39,7 @@ while getopts ":h1:2:o:r:m:t:" opt; do
     ;;
     o) OUT_DIR=$(echo $OPTARG | sed 's#/$##')
     ;;
-    r) REF_GENOME="$OPTARG"
+    r) REF="$OPTARG"
     ;;
     m) MAX_MEM="$OPTARG"
     ;;
@@ -93,8 +93,8 @@ if [[ ! -d "$OUT_DIR" ]]; then
 fi
 
 # Reference genome
-if [[ ! -z "$REF_GENOME" ]]; then
-  if [[ "$REF_GENOME" != "human" ]] && [[ "$REF_GENOME" != "mouse" ]]; then
+if [[ ! -z "$REF" ]]; then
+  if [[ "$REF" != "human" ]] && [[ "$REF" != "mouse" ]]; then
     echo "ERROR: Argument -r should be either 'human' or 'mouse'"
     exit 1
   fi
@@ -126,11 +126,11 @@ SECONDS=0
 ##### SET LOCATIONS OF REFERENCE GENOMES AND DATABASES #####
 
 REF_PATH=~/miniconda3/envs/microbiome_workbench/opt/genome_references
-if [[ "$REF_GENOME" == "human" ]] || [[ -z "$REF_GENOME" ]]; then
+if [[ "$REF" == "human" ]] || [[ -z "$REF" ]]; then
   REF_FILE=${REF_PATH}/GCF_000001405.40_GRCh38.p14_genomic.fna
   REF_BUILD=1
 fi
-if [[ "$REF_GENOME" == "mouse" ]]; then
+if [[ "$REF" == "mouse" ]]; then
   REF_FILE=${REF_PATH}/GCF_000001635.27_GRCm39_genomic.fna
   REF_BUILD=2
 fi
@@ -151,14 +151,13 @@ RESULTS_DIR="${OUT_DIR}/${FILE_NAME}_${DATE}"
 mkdir -p $RESULTS_DIR
 
 echo " "
-echo "*** Directory for metagenomic pipeline output: ${RESULTS_DIR} ***"
+echo "Directory for metagenomic pipeline output: ${RESULTS_DIR}"
 echo " "
 
 ##### INITIAL FASTQC REPORT #####
 
 echo " "
-echo "*** Running FastQC on input fastq files ***"
-echo " "
+echo "Running FastQC on input fastq files..."
 
 SUB_OUT_DIR=${RESULTS_DIR}/1.FastQC_Initial_Reports
 mkdir -p $SUB_OUT_DIR
@@ -167,18 +166,15 @@ fastqc \
   $FILE1 \
   $FILE2 \
   -d $SUB_OUT_DIR \
-  --outdir $SUB_OUT_DIR \
-  > ${SUB_OUT_DIR}/${FILE_NAME}.log 2>&1
+  --outdir $SUB_OUT_DIR
 
-echo " "
-echo "*** Initial FastQC reports complete ***"
+echo "Initial FastQC reports complete."
 echo " "
 
 ##### QC AND LOW-COMPLEXITY SEQUENCE FILTERING #####
 
 echo " "
-echo "*** Performing QC and low-complexity sequence filtering ***"
-echo " "
+echo "Performing QC and low-complexity sequence filtering..."
 
 SUB_OUT_DIR=${RESULTS_DIR}/2.Quality_Controlled_Sequences
 mkdir -p $SUB_OUT_DIR
@@ -193,21 +189,18 @@ bbduk.sh \
   stats=${SUB_OUT_DIR}/${FILE_NAME}_stats.txt \
   ftm=5 tpe tbo qtrim=rl trimq=25 minlen=50 ref=adapters,phix \
   entropy=0.5 entropywindow=50 entropyk=5 \
-  t=${CPU} -Xmx${MAX_MEM}m \
-  > ${SUB_OUT_DIR}/${FILE_NAME}.log 2>&1
+  t=${CPU} -Xmx${MAX_MEM}m
 
 QC_FILE1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
 QC_FILE2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
 
-echo " "
-echo "*** QC and low-complexity sequence filtering complete ***"
+echo "QC and low-complexity sequence filtering complete."
 echo " "
 
 ##### REMOVAL OF HOST SEQUENCES #####
 
 echo " "
-echo "*** Performing removal of contaminant host sequences ***"
-echo " "
+echo "Performing removal of contaminant host sequences..."
 
 SUB_OUT_DIR=${RESULTS_DIR}/3.Decontaminated_Sequences
 mkdir -p $SUB_OUT_DIR
@@ -217,28 +210,22 @@ bbmap.sh \
   in2=${QC_FILE2} \
   outu1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz \
   outu2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz \
-  outm1=${SUB_OUT_DIR}/${FILE_NAME}_${REF_GENOME}_R1.fastq.gz \
-  outm2=${SUB_OUT_DIR}/${FILE_NAME}_${REF_GENOME}_R2.fastq.gz \
+  outm1=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R1.fastq.gz \
+  outm2=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R2.fastq.gz \
   statsfile=${SUB_OUT_DIR}/${FILE_NAME}_stats.log \
   path=${REF_PATH} \
-  t=${CPU} -Xmx${MAX_MEM}m \
-  > ${SUB_OUT_DIR}/${FILE_NAME}.log 2>&1
-
-mkdir -p ${SUB_OUT_DIR}/Extracted_Host_Sequences
-mv ${SUB_OUT_DIR}/*${REF_GENOME}* ${SUB_OUT_DIR}/Extracted_Host_Sequences/
+  t=${CPU} -Xmx${MAX_MEM}m
 
 DECONTAM_FILE1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
 DECONTAM_FILE2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
 
-echo " "
-echo "*** Removal of contaminant host sequences complete ***"
+echo "Removal of contaminant host sequences complete."
 echo " "
 
 ##### FINAL FASTQC REPORT #####
 
 echo " "
-echo "*** Running final FastQC on processed fastq files ***"
-echo " "
+echo "Running final FastQC on processed fastq files..."
 
 SUB_OUT_DIR=${RESULTS_DIR}/4.FastQC_Final_Reports
 mkdir -p $SUB_OUT_DIR
@@ -247,15 +234,13 @@ fastqc \
   $DECONTAM_FILE1 \
   $DECONTAM_FILE2 \
   -d $SUB_OUT_DIR \
-  --outdir $SUB_OUT_DIR \
-  > ${SUB_OUT_DIR}/${FILE_NAME}.log 2>&1
+  --outdir $SUB_OUT_DIR
 
-echo " "
-echo "*** Final FastQC reports complete ***"
+echo "Final FastQC reports complete."
 echo " "
 
 
 echo " "
-echo "*** Metagenomics profiling pipeline complete ***"
+echo "Metagenomics profiling pipeline complete"
 echo "Elapsed time: $(($SECONDS / 3600)) hr : $(($(($SECONDS % 3600)) / 60)) min : $(($SECONDS % 60)) sec"
 echo " "
