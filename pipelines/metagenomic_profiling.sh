@@ -12,7 +12,7 @@
 ##############################################################
 
 # Argument parsing
-while getopts ":hi:o:" opt; do
+while getopts ":h1:2:o:r:m:t:" opt; do
   case $opt in
     h)
     echo " Parameters:                                                "
