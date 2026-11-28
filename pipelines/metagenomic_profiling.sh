@@ -105,7 +105,7 @@ if [[ -z "$MAX_MEM" ]]; then
   MAX_MEM=$(free -m | awk '/^Mem:/ {printf "%d", $7 * 0.8}')
 fi
 
-if [[ "$MAX_MEM" =~ ^[0-9]+$ ]]; then
+if [[ ! "$MAX_MEM" =~ ^[0-9]+$ ]] || (( MAX_MEM <= 0 )); then
   echo "ERROR: Argument -m should be a positive integer"
   exit 1
 fi
