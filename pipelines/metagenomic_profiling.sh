@@ -115,7 +115,7 @@ if [[ -z "$CPU" ]]; then
   CPU=$(nproc)
 fi
 
-if [[ "$CPU" =~ ^[0-9]+$ ]]; then
+if [[ ! "$CPU" =~ ^[0-9]+$ ]] || (( CPU <= 0 )); then
   echo "ERROR: Argument -t should be a positive integer"
   exit 1
 fi
