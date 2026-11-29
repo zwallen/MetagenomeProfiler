@@ -2,7 +2,7 @@
 
 ##############################################################
 # Whole Genome Shotgun Metagenomic Processing Pipeline       #
-# Last updated: 18 Nov 2022                                  #
+# Last updated: 30 Nov 2026                                  #
 #                                                            #
 # Description: This is a wrapper program that wraps various  #
 # programs to process raw paired-end whole genome shotgun    #
@@ -10,6 +10,13 @@
 # is taxonomic and functional (gene and pathway) abundances  #
 # that are ready for further statistical analyses.           #
 ##############################################################
+
+echo " "
+echo "**************************************************************"
+echo "*** Whole Genome Shotgun Metagenomic Processing Pipeline   ***"
+echo "*** Last updated: 30 Nov 2026                              ***"
+echo "**************************************************************"
+echo " "
 
 # Argument parsing
 while getopts ":h1:2:o:r:m:t:" opt; do
@@ -131,19 +138,24 @@ DB_PATH=~/miniconda3/envs/microbiome_workbench/opt/humann_databases
 CHOCO=${DB_PATH}/chocophlan
 UNIREF=${DB_PATH}/uniref
 
+echo " "
+echo "*** Host reference: $(echo $REF_FILE | awk -F '/' '{print $NF}') ***"
+echo "*** MetaPhlAn taxonomic database: ${latest_metaphlan_db} ***"
+echo "*** HUMAnN taxonomic database: ${latest_humann_db} ***"
+echo " "
+
 ##### CREATE DIRECTORY FOR PIPELINE OUTPUT #####
 
-DATE=$(date | awk '{print $3"_"$2"_"$6}')
 FILE_NAME=$(
   echo $FASTQ1 | \
   awk -F '/' '{print $NF}' | \
   awk -F '_R1' '{print $1}'
 )
-RESULTS_DIR="${OUT_DIR}/${FILE_NAME}_${DATE}"
+RESULTS_DIR="${OUT_DIR}/${FILE_NAME}"
 mkdir -p $RESULTS_DIR
 
 echo " "
-echo "Directory for metagenomic pipeline output: ${RESULTS_DIR}"
+echo "*** Directory for output: ${RESULTS_DIR} ***"
 echo " "
 
 ##### INITIAL FASTQC REPORT #####

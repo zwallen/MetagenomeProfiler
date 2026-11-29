@@ -1,5 +1,8 @@
 #!/bin/bash
 
+MAX_MEM=$1
+CPU=$2
+
 # Make sure conda is visible
 source ~/miniconda3/etc/profile.d/conda.sh
 
@@ -30,19 +33,21 @@ mv GCF_000001635.27_GRCm39_genomic.fna ${REF_PATH}/
 MOUSE_REF=${REF_PATH}/GCF_000001635.27_GRCm39_genomic.fna
 
 # Index genome reference files with bbmap
-bbmap.sh build=1 ref=${HUMAN_REF} path=${REF_PATH}
-bbmap.sh build=2 ref=${MOUSE_REF} path=${REF_PATH}
+bbmap.sh build=1 ref=${HUMAN_REF} path=${REF_PATH} t=${CPU} -Xmx${MAX_MEM}m
+bbmap.sh build=2 ref=${MOUSE_REF} path=${REF_PATH} t=${CPU} -Xmx${MAX_MEM}m
 
 # Download databases for bioinformatic workflows
 
 ## MetaPhlAn CHOCOPhlAn SGB databases
 metaphlan \
   --install \
-  --index mpa_vJan26_CHOCOPhlAnSGB_202605
+  --index mpa_vJan26_CHOCOPhlAnSGB_202605 \
+  --nproc $CPU
 
 metaphlan \
   --install \
-  --index mpa_vOct22_CHOCOPhlAnSGB_202403
+  --index mpa_vOct22_CHOCOPhlAnSGB_202403 \
+  --nproc $CPU
 
 ## HUMAnN databases
 mkdir -p ${ENV_PATH}/opt/humann_databases
@@ -68,6 +73,9 @@ sed -i 's/"line" : -1/"line" : 0/' \
 ## Peform edit to humann prescreen script to update bowtie2out to mapout
 sed -i 's/--bowtie2out/--mapout/' \
   ${ENV_PATH}/lib/python3.12/site-packages/humann/search/prescreen.py
+
+# Copy over pipeline scripts to environment bin
+cp pipelines/metagenome_profiler.sh ${ENV_PATH}/bin/
 
 echo " "
 echo "*** Microbiome workbench environment setup has completed ***"
