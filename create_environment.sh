@@ -63,11 +63,11 @@ humann_databases \
 
 ## Peform edit to humann config script so you don't get metaphlan version error
 sed -i 's/"line" : -1/"line" : 0/' \
-  ${ENV_PATH}/lib/python3.11/site-packages/humann/config.py
+  ${ENV_PATH}/lib/python3.12/site-packages/humann/config.py
 
 ## Peform edit to humann prescreen script to update bowtie2out to mapout
 sed -i 's/--bowtie2out/--mapout/' \
-  ${ENV_PATH}/lib/python3.11/site-packages/humann/search/prescreen.py
+  ${ENV_PATH}/lib/python3.12/site-packages/humann/search/prescreen.py
 
 echo " "
 echo "*** Microbiome workbench environment setup has completed ***"
