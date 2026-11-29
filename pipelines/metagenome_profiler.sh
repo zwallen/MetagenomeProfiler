@@ -307,6 +307,7 @@ humann \
   --protein-database $UNIREF \
   --metaphlan-options "$METAPHLAN_OPTIONS" \
   --prescreen-threshold 0.01 \
+  --remove-temp-output \
   --threads $CPU \
   --verbose
 
