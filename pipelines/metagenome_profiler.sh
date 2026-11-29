@@ -33,9 +33,9 @@ while getopts ":h1:2:o:r:m:t:" opt; do
     echo "           not provided.                                    "
     exit 0
     ;;
-    1) FILE1="$OPTARG"
+    1) FASTQ1="$OPTARG"
     ;;
-    2) FILE2="$OPTARG"
+    2) FASTQ2="$OPTARG"
     ;;
     o) OUT_DIR=$(echo $OPTARG | sed 's#/$##')
     ;;
@@ -55,26 +55,13 @@ done
 ##### CHECK ARGUMENTS #####
 
 # Input data
-if [[ -z "$FILE1" ]] && [[ -z "$FILE2" ]]; then
+if [[ -z "$FASTQ1" ]] || [[ -z "$FASTQ2" ]]; then
   echo "ERROR: Argument -1 and -2 is required"
   exit 1
 fi
 
-if echo $FILE1 | grep -q ".fastq.gz"; then
-  SEQ_EXT=fastq.gz
-elif echo $FILE1 | grep -q ".fastq"; then
-  SEQ_EXT=fastq
-elif echo $FILE1 | grep -q ".fq.gz"; then
-  SEQ_EXT=fq.gz
-elif echo $FILE1 | grep -q ".fq"; then
-  SEQ_EXT=fq
-else
-  echo "ERROR: Fastq file extensions should be .fastq[.gz] OR .fq[.gz]"
-  exit 1
-fi
-
-found_1=$(echo $FILE1 | grep -q "_R1")
-found_2=$(echo $FILE2 | grep -q "_R2")
+found_1=$(echo $FASTQ1 | grep -q "_R1")
+found_2=$(echo $FASTQ2 | grep -q "_R2")
 if [[ -n "$found_1" ]] && [[ -n "$found_2" ]]; then
   echo "ERROR: Sequences in input directory expected to be paired-end Illumina"
   echo "fastq files whose file names contain the strings '_R1' and '_R2'"
@@ -123,15 +110,20 @@ fi
 # Start run time capture
 SECONDS=0
 
-##### SET LOCATIONS OF REFERENCE GENOMES AND DATABASES #####
+##### SET REFERENCE GENOMES AND DATABASES #####
+
+latest_human=GCF_000001405.40_GRCh38.p14_genomic.fna
+latest_mouse=GCF_000001635.27_GRCm39_genomic.fna
+latest_metaphlan_db=mpa_vJan26_CHOCOPhlAnSGB_202605
+latest_humann_db=mpa_vOct22_CHOCOPhlAnSGB_202403
 
 REF_PATH=~/miniconda3/envs/microbiome_workbench/opt/genome_references
 if [[ "$REF" == "human" ]] || [[ -z "$REF" ]]; then
-  REF_FILE=${REF_PATH}/GCF_000001405.40_GRCh38.p14_genomic.fna
+  REF_FILE=${REF_PATH}/${latest_human}
   REF_BUILD=1
 fi
 if [[ "$REF" == "mouse" ]]; then
-  REF_FILE=${REF_PATH}/GCF_000001635.27_GRCm39_genomic.fna
+  REF_FILE=${REF_PATH}/${latest_mouse}
   REF_BUILD=2
 fi
 
@@ -143,7 +135,7 @@ UNIREF=${DB_PATH}/uniref
 
 DATE=$(date | awk '{print $3"_"$2"_"$6}')
 FILE_NAME=$(
-  echo $FILE1 | \
+  echo $FASTQ1 | \
   awk -F '/' '{print $NF}' | \
   awk -F '_R1' '{print $1}'
 )
@@ -157,31 +149,34 @@ echo " "
 ##### INITIAL FASTQC REPORT #####
 
 echo " "
-echo "Running FastQC on input fastq files..."
+echo "*** Running FastQC on input fastq files ***"
+echo " "
 
 SUB_OUT_DIR=${RESULTS_DIR}/1.FastQC_Initial_Reports
 mkdir -p $SUB_OUT_DIR
 
 fastqc \
-  $FILE1 \
-  $FILE2 \
+  $FASTQ1 \
+  $FASTQ2 \
   -d $SUB_OUT_DIR \
   --outdir $SUB_OUT_DIR
 
-echo "Initial FastQC reports complete."
+echo " "
+echo "*** Initial FastQC reports complete ***"
 echo " "
 
 ##### QC AND LOW-COMPLEXITY SEQUENCE FILTERING #####
 
 echo " "
-echo "Performing QC and low-complexity sequence filtering..."
+echo "*** Performing QC and low-complexity sequence filtering ***"
+echo " "
 
 SUB_OUT_DIR=${RESULTS_DIR}/2.Quality_Controlled_Sequences
 mkdir -p $SUB_OUT_DIR
 
 bbduk.sh \
-  in=${FILE1} \
-  in2=${FILE2} \
+  in=${FASTQ1} \
+  in2=${FASTQ2} \
   out=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz \
   out2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz \
   outm=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_R1.fastq.gz \
@@ -191,56 +186,133 @@ bbduk.sh \
   entropy=0.5 entropywindow=50 entropyk=5 \
   t=${CPU} -Xmx${MAX_MEM}m
 
-QC_FILE1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
-QC_FILE2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
+QC_FASTQ1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
+QC_FASTQ2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
 
-echo "QC and low-complexity sequence filtering complete."
+echo " "
+echo "*** QC and low-complexity sequence filtering complete ***"
 echo " "
 
 ##### REMOVAL OF HOST SEQUENCES #####
 
 echo " "
-echo "Performing removal of contaminant host sequences..."
+echo "*** Performing removal of contaminant host sequences ***"
+echo " "
 
 SUB_OUT_DIR=${RESULTS_DIR}/3.Decontaminated_Sequences
 mkdir -p $SUB_OUT_DIR
 
 bbmap.sh \
-  in1=${QC_FILE1} \
-  in2=${QC_FILE2} \
+  in1=${QC_FASTQ1} \
+  in2=${QC_FASTQ2} \
   outu1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz \
   outu2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz \
   outm1=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R1.fastq.gz \
   outm2=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R2.fastq.gz \
-  statsfile=${SUB_OUT_DIR}/${FILE_NAME}_stats.log \
+  statsfile=${SUB_OUT_DIR}/${FILE_NAME}_stats.txt \
   path=${REF_PATH} \
   t=${CPU} -Xmx${MAX_MEM}m
 
-DECONTAM_FILE1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
-DECONTAM_FILE2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
+FINAL_FASTQ1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
+FINAL_FASTQ2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
 
-echo "Removal of contaminant host sequences complete."
+echo " "
+echo "*** Removal of contaminant host sequences complete ***"
 echo " "
 
 ##### FINAL FASTQC REPORT #####
 
 echo " "
-echo "Running final FastQC on processed fastq files..."
+echo "*** Running final FastQC on processed fastq files ***"
+echo " "
 
 SUB_OUT_DIR=${RESULTS_DIR}/4.FastQC_Final_Reports
 mkdir -p $SUB_OUT_DIR
 
 fastqc \
-  $DECONTAM_FILE1 \
-  $DECONTAM_FILE2 \
+  $FINAL_FASTQ1 \
+  $FINAL_FASTQ2 \
   -d $SUB_OUT_DIR \
   --outdir $SUB_OUT_DIR
 
-echo "Final FastQC reports complete."
+echo " "
+echo "*** Final FastQC reports complete ***"
 echo " "
 
+##### TAXONOMIC PROFILING #####
 
 echo " "
-echo "Metagenomics profiling pipeline complete"
+echo "*** Performing MetaPhlAn taxonomic profiling ***"
+echo " "
+
+SUB_OUT_DIR=${RESULTS_DIR}/5.Taxonomic_Profiling
+mkdir -p $SUB_OUT_DIR
+
+metaphlan \
+  ${FINAL_FASTQ1},${FINAL_FASTQ2} \
+  --input_type fastq \
+  --index $latest_metaphlan_db \
+  --mapout ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 \
+  --output_file ${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab.tsv \
+  --skip_unclassified_estimation \
+  --nproc $CPU \
+  --verbose
+
+metaphlan \
+  ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 \
+  --input_type mapout \
+  --index $latest_metaphlan_db \
+  --output_file ${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_unknown.tsv \
+  --nproc $CPU \
+  --verbose
+
+NREADS=$(
+  bzcat ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 | \
+  grep '#nreads' | \
+  awk '{print $2}'
+)
+
+awk \
+  -v nreads="$NREADS" \
+  'BEGIN{OFS="\t"}
+    /^#/ {sub(/additional_species/, "counts\tadditional_species"); print; next}
+    {printf "%s\t%s\t%s\t%.0f\t%s\n", $1,$2,$3,($3/100)*nreads,$4}
+  ' "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_unknown.tsv" \
+  > "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_counts.tsv"
+
+echo " "
+echo "*** Taxonomic profiling complete ***"
+echo " "
+
+##### FUNCTIONAL PROFILING #####
+
+echo " "
+echo "*** Performing HUMAnN functional profiling ***"
+echo " "
+
+SUB_OUT_DIR=${RESULTS_DIR}/6.Functional_Profiling
+mkdir -p $SUB_OUT_DIR
+
+zcat $FINAL_FASTQ1 $FINAL_FASTQ2 > ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq
+
+METAPHLAN_OPTIONS="-t rel_ab_w_read_stats \
+  --skip_unclassified_estimation \
+  --index ${latest_humann_db}"
+
+humann \
+  --input ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq \
+  --output $SUB_OUT_DIR \
+  --output-basename $FILE_NAME \
+  --nucleotide-database $CHOCO \
+  --protein-database $UNIREF \
+  --metaphlan-options "$METAPHLAN_OPTIONS" \
+  --prescreen-threshold 0.01 \
+  --threads $CPU \
+  --verbose
+
+rm ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq
+
+echo " "
+echo "*** Metagenomics profiling pipeline complete ***"
 echo "Elapsed time: $(($SECONDS / 3600)) hr : $(($(($SECONDS % 3600)) / 60)) min : $(($SECONDS % 60)) sec"
 echo " "

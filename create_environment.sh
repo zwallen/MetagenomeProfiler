@@ -10,10 +10,11 @@ fi
 
 # Activate environment
 conda activate microbiome_workbench
+ENV_PATH=~/miniconda3/envs/microbiome_workbench
 
 # Download genome reference files
 
-REF_PATH=~/miniconda3/envs/microbiome_workbench/opt/genome_references
+REF_PATH=${ENV_PATH}/opt/genome_references
 mkdir -p $REF_PATH
 
 ## Human genome
@@ -44,19 +45,29 @@ metaphlan \
   --index mpa_vOct22_CHOCOPhlAnSGB_202403
 
 ## HUMAnN databases
-mkdir -p ~/miniconda3/envs/microbiome_workbench/opt/humann_databases
+mkdir -p ${ENV_PATH}/opt/humann_databases
 
 humann_databases \
   --download chocophlan full \
-  ~/miniconda3/envs/microbiome_workbench/opt/humann_databases/
+  ${ENV_PATH}/opt/humann_databases/
 
 humann_databases \
   --download uniref uniref90_ec_filtered_diamond \
-  ~/miniconda3/envs/microbiome_workbench/opt/humann_databases/
+  ${ENV_PATH}/opt/humann_databases/
 
 humann_databases \
   --download utility_mapping full \
-  ~/miniconda3/envs/microbiome_workbench/opt/humann_databases/
+  ${ENV_PATH}/opt/humann_databases/
+
+# Peform miscellaneous modifications
+
+## Peform edit to humann config script so you don't get metaphlan version error
+sed -i 's/"line" : -1/"line" : 0/' \
+  ${ENV_PATH}/lib/python3.12/site-packages/humann/config.py
+
+## Peform edit to humann prescreen script to update bowtie2out to mapout
+sed -i 's/--bowtie2out/--mapout/' \
+  ${ENV_PATH}/lib/python3.12/site-packages/humann/search/prescreen.py
 
 echo " "
 echo "*** Microbiome workbench environment setup has completed ***"
