@@ -2,8 +2,7 @@
 #
 #SBATCH --partition=short
 #SBATCH --job-name=create_environment
-#SBATCH --error=create_environment.err
-#SBATCH --output=create_environment.out
+#SBATCH --output=create_environment.log
 #SBATCH --ntasks=1
 #SBATCH --time=12:00:00
 #SBATCH --cpus-per-task=10
