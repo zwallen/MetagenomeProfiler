@@ -81,10 +81,7 @@ if [[ -z "$OUT_DIR" ]]; then
   exit 1
 fi
 
-if [[ ! -d "$OUT_DIR" ]]; then
-  echo "ERROR: Argument -o should be a directory, supply an output directory"
-  exit 1
-fi
+mkdir -p $OUT_DIR
 
 # Reference genome
 if [[ ! -z "$REF" ]]; then
