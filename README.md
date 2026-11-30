@@ -90,7 +90,7 @@ For reliable resource use on HPC systems, provide both `-m` and `-t` explicitly.
 
 ## SLURM execution
 
-Edit these variables in `metagenome_profiler.slurm.job`:
+Copy the `metagenome_profiler.slurm.job` job script to where you need it and edit these variables in the script:
 
 ```bash
 FASTQ_R1=/path/to/sample_R1.fastq.gz
