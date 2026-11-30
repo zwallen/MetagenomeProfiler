@@ -1,0 +1,31 @@
+#!/bin/bash
+#
+#SBATCH --partition=long
+#SBATCH --job-name=metagenome_profiler
+#SBATCH --output=metagenome_profiler.log
+#SBATCH --ntasks=1
+#SBATCH --time=150:00:00
+#SBATCH --cpus-per-task=10
+#SBATCH --mem-per-cpu=24000
+#SBATCH --mail-type=FAIL
+#SBATCH --mail-user=user@institution.edu
+
+# Make sure conda is visible
+source ~/miniconda3/etc/profile.d/conda.sh
+
+# Activate microbiome workbench environment
+conda activate microbiome_workbench
+
+# Specify input fastq files and output directory
+FASTQ_R1=
+FASTQ_R2=
+OUT_DIR=
+
+# Run metagenome profiler
+metagenome_profiler.sh \
+  -1 $FASTQ_R1 \
+  -2 $FASTQ_R2 \
+  -o $OUT_DIR \
+  -r human \
+  -m 24000 \
+  -t 10

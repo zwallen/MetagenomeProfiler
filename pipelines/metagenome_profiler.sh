@@ -4,11 +4,11 @@
 # Whole Genome Shotgun Metagenomic Processing Pipeline       #
 # Last updated: 30 Nov 2026                                  #
 #                                                            #
-# Description: This is a wrapper program that wraps various  #
-# programs to process raw paired-end whole genome shotgun    #
-# metagenomic sequences. The end product of this pipeline    #
-# is taxonomic and functional (gene and pathway) abundances  #
-# that are ready for further statistical analyses.           #
+# Description: This pipeline wraps various programs to       #
+# process raw paired-end whole genome shotgun metagenomic    #
+# sequences. The end product of this pipeline are taxonomic  #
+# and functional (gene and pathway) profiles that are ready  #
+# for further statistical analyses.                          #
 ##############################################################
 
 echo " "
@@ -16,6 +16,8 @@ echo "**************************************************************"
 echo "*** Whole Genome Shotgun Metagenomic Processing Pipeline   ***"
 echo "*** Last updated: 30 Nov 2026                              ***"
 echo "**************************************************************"
+echo " "
+echo "*** $(date) ***"
 echo " "
 
 # Argument parsing
@@ -67,9 +69,7 @@ if [[ -z "$FASTQ1" ]] || [[ -z "$FASTQ2" ]]; then
   exit 1
 fi
 
-found_1=$(echo $FASTQ1 | grep -q "_R1")
-found_2=$(echo $FASTQ2 | grep -q "_R2")
-if [[ -n "$found_1" ]] && [[ -n "$found_2" ]]; then
+if [[ "$FASTQ1" != *"_R1"* || "$FASTQ2" != *"_R2"* ]]; then
   echo "ERROR: Sequences in input directory expected to be paired-end Illumina"
   echo "fastq files whose file names contain the strings '_R1' and '_R2'"
   exit 1
@@ -223,6 +223,7 @@ bbmap.sh \
   outm2=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R2.fastq.gz \
   statsfile=${SUB_OUT_DIR}/${FILE_NAME}_stats.txt \
   path=${REF_PATH} \
+  build=${REF_BUILD} \
   t=${CPU} -Xmx${MAX_MEM}m
 
 FINAL_FASTQ1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
