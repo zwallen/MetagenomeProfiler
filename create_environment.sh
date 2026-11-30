@@ -7,13 +7,13 @@ CPU=$2
 source ~/miniconda3/etc/profile.d/conda.sh
 
 # Create the conda environment using YAML file
-if [[ ! -d ~/miniconda3/envs/microbiome_workbench ]]; then
-  conda env create -f microbiome_workbench.yml
+if [[ ! -d ~/miniconda3/envs/metagenome_profiler ]]; then
+  conda env create -f metagenome_profiler.yml
 fi
 
 # Activate environment
-conda activate microbiome_workbench
-ENV_PATH=~/miniconda3/envs/microbiome_workbench
+conda activate metagenome_profiler
+ENV_PATH=~/miniconda3/envs/metagenome_profiler
 
 # Download genome reference files
 
@@ -78,9 +78,9 @@ sed -i 's/--bowtie2out/--mapout/' \
 sed -i "s/m = re.match('/m = re.match(r'/" \
   ${ENV_PATH}/lib/python3.12/site-packages/humann/quantify/MinPath12hmp.py
 
-# Copy over pipeline scripts to environment bin
-cp pipelines/metagenome_profiler.sh ${ENV_PATH}/bin/
+# Copy over pipeline script to environment bin
+cp metagenome_profiler.sh ${ENV_PATH}/bin/
 
 echo " "
-echo "*** Microbiome workbench environment setup has completed ***"
+echo "*** Metagenome profiler environment setup has completed ***"
 echo " "

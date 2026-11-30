@@ -124,7 +124,7 @@ latest_mouse=GCF_000001635.27_GRCm39_genomic.fna
 latest_metaphlan_db=mpa_vJan26_CHOCOPhlAnSGB_202605
 latest_humann_db=mpa_vOct22_CHOCOPhlAnSGB_202403
 
-REF_PATH=~/miniconda3/envs/microbiome_workbench/opt/genome_references
+REF_PATH=~/miniconda3/envs/metagenome_profiler/opt/genome_references
 if [[ "$REF" == "human" ]] || [[ -z "$REF" ]]; then
   REF_FILE=${REF_PATH}/${latest_human}
   REF_BUILD=1
@@ -134,7 +134,7 @@ if [[ "$REF" == "mouse" ]]; then
   REF_BUILD=2
 fi
 
-DB_PATH=~/miniconda3/envs/microbiome_workbench/opt/humann_databases
+DB_PATH=~/miniconda3/envs/metagenome_profiler/opt/humann_databases
 CHOCO=${DB_PATH}/chocophlan
 UNIREF=${DB_PATH}/uniref
 

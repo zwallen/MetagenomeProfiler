@@ -14,7 +14,7 @@
 source ~/miniconda3/etc/profile.d/conda.sh
 
 # Activate microbiome workbench environment
-conda activate microbiome_workbench
+conda activate metagenome_profiler
 
 # Specify input fastq files and output directory
 FASTQ_R1=

@@ -1,4 +1,4 @@
-name: microbiome_workbench
+name: metagenome_profiler
 channels:
   - biobakery
   - conda-forge
