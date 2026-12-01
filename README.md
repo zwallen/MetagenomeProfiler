@@ -12,7 +12,8 @@ Before creating the environment, install Miniconda3 in your home directory so th
 $HOME/miniconda3/etc/profile.d/conda.sh
 ```
 
-The setup and SLURM scripts currently assume this exact installation path. On an HPC, Miniconda should be installed in your personal home directory or the scripts should be adapted to the site-provided Conda installation.
+> [!IMPORTANT]
+> The setup and SLURM scripts currently assume this exact installation path. On an HPC, Miniconda should be installed in your personal home directory or the scripts should be adapted to the site-provided Conda installation.
 
 You also need:
 
@@ -86,25 +87,27 @@ metagenome_profiler.sh \
 | `-t` | Number of CPUs/threads. If omitted, the pipeline uses Linux `nproc`. |
 | `-h` | Print command-line help. |
 
-For reliable resource use on HPC systems, provide both `-m` and `-t` explicitly.
+> [!IMPORTANT]
+> For reliable resource use on HPC systems, provide both `-m` and `-t` explicitly.
 
 ## SLURM execution
 
-Copy the `metagenome_profiler.slurm.job` job script to where you need it and edit these variables in the script:
+Copy the `metagenome_profiler.slurm.job` job script to where you need it and adjust the `#SBATCH` resource directives and email address as needed. Then submit supplying the same arguments as the main pipeline script without the parameter prefixes:
 
 ```bash
-FASTQ_R1=/path/to/sample_R1.fastq.gz
-FASTQ_R2=/path/to/sample_R2.fastq.gz
-OUT_DIR=/path/to/output-parent-directory
+sbatch metagenome_profiler.slurm.job \
+  /path/to/sample_R1.fastq.gz \
+  /path/to/sample_R2.fastq.gz \
+  /path/to/output-parent-directory \
+  human \
+  24000 \
+  10
 ```
 
-Also adjust the `#SBATCH` resource directives, email address, reference choice, and the matching `-m`/`-t` arguments as appropriate for the sample and cluster. Then submit:
+The SLURM job script activates the Conda environment before running the same scheduler-independent pipeline command used for local execution. The arguments passed to the SLURM job script are carried over to the respective parameters of the pipeline.
 
-```bash
-sbatch metagenome_profiler.slurm.job
-```
-
-The SLURM file activates the Conda environment before running the same scheduler-independent pipeline command used for local execution.
+> [!IMPORTANT]
+> Make sure to specify all parameters when using the SLURM script, so they carry over correctly to the pipeline script.
 
 ## Output layout
 

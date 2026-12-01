@@ -52,24 +52,15 @@ while getopts ":h1:2:o:r:m:t:" opt; do
     echo "           programs that allow parallelization. Will be     "
     echo "           calculated from available threads/cores if not   "
     echo "           not provided.                                    "
-    exit 0
-    ;;
-    1) FASTQ1="$OPTARG"
-    ;;
-    2) FASTQ2="$OPTARG"
-    ;;
-    o) OUT_DIR=$(echo $OPTARG | sed 's#/$##')
-    ;;
-    r) REF="$OPTARG"
-    ;;
-    m) MAX_MEM="$OPTARG"
-    ;;
-    t) CPU="$OPTARG"
-    ;;
-    \?) echo "Invalid option: $OPTARG" 1>&2; exit 1
-    ;;
-    :) echo "Invalid option: $OPTARG requires an argument" 1>&2; exit 1
-    ;;
+    exit 0 ;;
+    1) FASTQ1="$OPTARG" ;;
+    2) FASTQ2="$OPTARG" ;;
+    o) OUT_DIR=$(echo $OPTARG | sed 's#/$##') ;;
+    r) REF="$OPTARG" ;;
+    m) MAX_MEM="$OPTARG" ;;
+    t) CPU="$OPTARG" ;;
+    \?) echo "Invalid option: $OPTARG" 1>&2; exit 1 ;;
+    :) echo "Invalid option: $OPTARG requires an argument" 1>&2; exit 1 ;;
   esac
 done
 
