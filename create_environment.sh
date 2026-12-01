@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -euo pipefail
+
 MAX_MEM=$1
 CPU=$2
 
@@ -79,7 +81,7 @@ sed -i "s/m = re.match('/m = re.match(r'/" \
   ${ENV_PATH}/lib/python3.12/site-packages/humann/quantify/MinPath12hmp.py
 
 # Copy over pipeline script to environment bin
-cp metagenome_profiler.sh ${ENV_PATH}/bin/
+install -m 755 metagenome_profiler.sh ${ENV_PATH}/bin/
 
 echo " "
 echo "*** Metagenome profiler environment setup has completed ***"

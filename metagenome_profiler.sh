@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -euo pipefail
+
 ##############################################################
 # Whole Genome Shotgun Metagenomic Processing Pipeline       #
 # Last updated: 30 Nov 2026                                  #
@@ -20,7 +22,17 @@ echo " "
 echo "*** $(date) ***"
 echo " "
 
-# Argument parsing
+##### ARGUMENT PARSING #####
+
+# Initialize variables
+FASTQ1=""
+FASTQ2=""
+OUT_DIR=""
+REF=""
+MAX_MEM=""
+CPU=""
+
+# Parse arguments
 while getopts ":h1:2:o:r:m:t:" opt; do
   case $opt in
     h)
@@ -29,7 +41,7 @@ while getopts ":h1:2:o:r:m:t:" opt; do
     echo "                                                            "
     echo " Required analysis parameters                               "
     echo "     -1    Path to fastq file for the forward (R1) reads.   "
-    echo "     -2    Path to fastq file for the forward (R2) reads.   "
+    echo "     -2    Path to fastq file for the reverse (R2) reads.   "
     echo "     -o    Directory to put output of pipeline.             "
     echo "     -r    (Optional) Host reference genome to use, either  "
     echo "           'human' or 'mouse'. Default is to use human.     "
@@ -64,11 +76,14 @@ done
 ##### CHECK ARGUMENTS #####
 
 # Input data
+
+## Check both forward and reverse reads are specified
 if [[ -z "$FASTQ1" ]] || [[ -z "$FASTQ2" ]]; then
   echo "ERROR: Argument -1 and -2 is required"
   exit 1
 fi
 
+## Check forward reads contain "_R1" and reverse contains "_R2"
 if [[ "$FASTQ1" != *"_R1"* || "$FASTQ2" != *"_R2"* ]]; then
   echo "ERROR: Sequences in input directory expected to be paired-end Illumina"
   echo "fastq files whose file names contain the strings '_R1' and '_R2'"
@@ -76,14 +91,19 @@ if [[ "$FASTQ1" != *"_R1"* || "$FASTQ2" != *"_R2"* ]]; then
 fi
 
 # Output directory
+
+## Check output directory was given
 if [[ -z "$OUT_DIR" ]]; then
   echo "ERROR: Argument -o is required, supply an output directory"
   exit 1
 fi
 
+## Create output directory if not existing already
 mkdir -p $OUT_DIR
 
 # Reference genome
+
+## If reference type specified, check its a correct option
 if [[ ! -z "$REF" ]]; then
   if [[ "$REF" != "human" ]] && [[ "$REF" != "mouse" ]]; then
     echo "ERROR: Argument -r should be either 'human' or 'mouse'"
@@ -92,20 +112,26 @@ if [[ ! -z "$REF" ]]; then
 fi
 
 # Max memory
+
+## If memory not given, calculate it from 80% of free memory
 if [[ -z "$MAX_MEM" ]]; then
   MAX_MEM=$(free -m | awk '/^Mem:/ {printf "%d", $7 * 0.8}')
 fi
 
+## Check memory is a positive integer
 if [[ ! "$MAX_MEM" =~ ^[0-9]+$ ]] || (( MAX_MEM <= 0 )); then
   echo "ERROR: Argument -m should be a positive integer"
   exit 1
 fi
 
 # Number of threads (CPUs)
+
+## If threads/CPUs not given, calculate it using nproc
 if [[ -z "$CPU" ]]; then
   CPU=$(nproc)
 fi
 
+## Check threads/CPUs is a positive integer
 if [[ ! "$CPU" =~ ^[0-9]+$ ]] || (( CPU <= 0 )); then
   echo "ERROR: Argument -t should be a positive integer"
   exit 1
@@ -116,13 +142,20 @@ SECONDS=0
 
 ##### SET REFERENCE GENOMES AND DATABASES #####
 
+# Set latest genome reference files and databases
 latest_human=GCF_000001405.40_GRCh38.p14_genomic.fna
 latest_mouse=GCF_000001635.27_GRCm39_genomic.fna
 latest_metaphlan_db=mpa_vJan26_CHOCOPhlAnSGB_202605
 latest_humann_db=mpa_vOct22_CHOCOPhlAnSGB_202403
 
+# If reference type is empty, set as "human"
+if [[ -z "$REF" ]]; then
+  REF="human"
+fi
+
+# Set genome reference file path and bbmap build
 REF_PATH=~/miniconda3/envs/metagenome_profiler/opt/genome_references
-if [[ "$REF" == "human" ]] || [[ -z "$REF" ]]; then
+if [[ "$REF" == "human" ]]; then
   REF_FILE=${REF_PATH}/${latest_human}
   REF_BUILD=1
 fi
@@ -131,6 +164,7 @@ if [[ "$REF" == "mouse" ]]; then
   REF_BUILD=2
 fi
 
+# Set HUMAnN database paths
 DB_PATH=~/miniconda3/envs/metagenome_profiler/opt/humann_databases
 CHOCO=${DB_PATH}/chocophlan
 UNIREF=${DB_PATH}/uniref
@@ -143,11 +177,14 @@ echo " "
 
 ##### CREATE DIRECTORY FOR PIPELINE OUTPUT #####
 
+# Extract base file name from forward read file
 FILE_NAME=$(
   echo $FASTQ1 | \
   awk -F '/' '{print $NF}' | \
   awk -F '_R1' '{print $1}'
 )
+
+# Set and create results directory
 RESULTS_DIR="${OUT_DIR}/${FILE_NAME}"
 mkdir -p $RESULTS_DIR
 
@@ -161,9 +198,11 @@ echo " "
 echo "*** Running FastQC on input fastq files ***"
 echo " "
 
+# Set and create sub-directory for output
 SUB_OUT_DIR=${RESULTS_DIR}/1.FastQC_Initial_Reports
 mkdir -p $SUB_OUT_DIR
 
+# Run FastQC
 fastqc \
   $FASTQ1 \
   $FASTQ2 \
@@ -180,9 +219,12 @@ echo " "
 echo "*** Performing QC and low-complexity sequence filtering ***"
 echo " "
 
+# Set and create sub-directories for output
 SUB_OUT_DIR=${RESULTS_DIR}/2.Quality_Controlled_Sequences
 mkdir -p $SUB_OUT_DIR
+mkdir -p ${SUB_OUT_DIR}/Filtered_Sequences
 
+# Run BBDuk
 bbduk.sh \
   in=${FASTQ1} \
   in2=${FASTQ2} \
@@ -195,6 +237,7 @@ bbduk.sh \
   entropy=0.5 entropywindow=50 entropyk=5 \
   t=${CPU} -Xmx${MAX_MEM}m
 
+# Set quality controlled fastq file paths
 QC_FASTQ1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
 QC_FASTQ2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
 
@@ -208,9 +251,12 @@ echo " "
 echo "*** Performing removal of contaminant host sequences ***"
 echo " "
 
+# Set and create sub-directories for output
 SUB_OUT_DIR=${RESULTS_DIR}/3.Decontaminated_Sequences
 mkdir -p $SUB_OUT_DIR
+mkdir -p ${SUB_OUT_DIR}/Filtered_Sequences
 
+# Run BBMap
 bbmap.sh \
   in1=${QC_FASTQ1} \
   in2=${QC_FASTQ2} \
@@ -223,8 +269,9 @@ bbmap.sh \
   build=${REF_BUILD} \
   t=${CPU} -Xmx${MAX_MEM}m
 
-FINAL_FASTQ1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
-FINAL_FASTQ2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
+# Set decontaminated fastq file paths
+QC_DECONTAM_FASTQ1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
+QC_DECONTAM_FASTQ2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
 
 echo " "
 echo "*** Removal of contaminant host sequences complete ***"
@@ -236,12 +283,14 @@ echo " "
 echo "*** Running final FastQC on processed fastq files ***"
 echo " "
 
+# Set and create sub-directory for output
 SUB_OUT_DIR=${RESULTS_DIR}/4.FastQC_Final_Reports
 mkdir -p $SUB_OUT_DIR
 
+# Run FastQC
 fastqc \
-  $FINAL_FASTQ1 \
-  $FINAL_FASTQ2 \
+  $QC_DECONTAM_FASTQ1 \
+  $QC_DECONTAM_FASTQ2 \
   -d $SUB_OUT_DIR \
   --outdir $SUB_OUT_DIR
 
@@ -255,11 +304,17 @@ echo " "
 echo "*** Performing MetaPhlAn taxonomic profiling ***"
 echo " "
 
+# Set and create sub-directory for output
 SUB_OUT_DIR=${RESULTS_DIR}/5.Taxonomic_Profiling
 mkdir -p $SUB_OUT_DIR
 
+echo " "
+echo "*** Calculating taxonomic relative abundances (w/o unclassified) ***"
+echo " "
+
+# Run MetaPhlAn to calculate relative abundances w/o unclassified estimation
 metaphlan \
-  ${FINAL_FASTQ1},${FINAL_FASTQ2} \
+  ${QC_DECONTAM_FASTQ1},${QC_DECONTAM_FASTQ2} \
   --input_type fastq \
   --index $latest_metaphlan_db \
   --mapout ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 \
@@ -268,6 +323,11 @@ metaphlan \
   --nproc $CPU \
   --verbose
 
+echo " "
+echo "*** Calculating taxonomic relative abundances (w/ unclassified) ***"
+echo " "
+
+# Run MetaPhlAn to calculate relative abundances w/ unclassified estimation
 metaphlan \
   ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 \
   --input_type mapout \
@@ -276,12 +336,14 @@ metaphlan \
   --nproc $CPU \
   --verbose
 
+# Extract number of total reads processed
 NREADS=$(
   bzcat ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 | \
   grep '#nreads' | \
   awk '{print $2}'
 )
 
+# Calculate count data by multiplying relative abundances and total number of reads 
 awk \
   -v nreads="$NREADS" \
   'BEGIN{OFS="\t"}
@@ -300,15 +362,19 @@ echo " "
 echo "*** Performing HUMAnN functional profiling ***"
 echo " "
 
+# Set and create sub-directory for output
 SUB_OUT_DIR=${RESULTS_DIR}/6.Functional_Profiling
 mkdir -p $SUB_OUT_DIR
 
-zcat $FINAL_FASTQ1 $FINAL_FASTQ2 > ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq
+# Concatenate forward and reverse reads for temporary input fastq
+zcat $QC_DECONTAM_FASTQ1 $QC_DECONTAM_FASTQ2 > ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq
 
+# Set MetaPhlAn options for HUMAnN
 METAPHLAN_OPTIONS="-t rel_ab_w_read_stats \
   --skip_unclassified_estimation \
   --index ${latest_humann_db}"
 
+# Run HUMAnN
 humann \
   --input ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq \
   --output $SUB_OUT_DIR \
@@ -321,6 +387,7 @@ humann \
   --threads $CPU \
   --verbose
 
+# Remove temporary fastq file
 rm ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq
 
 echo " "

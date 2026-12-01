@@ -3,6 +3,7 @@
 #SBATCH --partition=long
 #SBATCH --job-name=metagenome_profiler
 #SBATCH --output=metagenome_profiler.log
+#SBATCH --error=metagenome_profiler.log
 #SBATCH --ntasks=1
 #SBATCH --time=150:00:00
 #SBATCH --cpus-per-task=10
@@ -17,9 +18,9 @@ source ~/miniconda3/etc/profile.d/conda.sh
 conda activate metagenome_profiler
 
 # Specify input fastq files and output directory
-FASTQ_R1=
-FASTQ_R2=
-OUT_DIR=
+FASTQ_R1=$1
+FASTQ_R2=$2
+OUT_DIR=$3
 
 # Run metagenome profiler
 metagenome_profiler.sh \
