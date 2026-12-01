@@ -298,6 +298,8 @@ echo " "
 SUB_OUT_DIR="${RESULTS_DIR}/5.Taxonomic_Profiling"
 mkdir -p "$SUB_OUT_DIR"
 
+# Remove mappi
+
 echo " "
 echo "*** Calculating taxonomic relative abundances (w/o unclassified) ***"
 echo " "
@@ -310,6 +312,7 @@ metaphlan \
   --mapout "${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2" \
   --output_file "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab.tsv" \
   --skip_unclassified_estimation \
+  --force \
   --nproc "$CPU" \
   --verbose
 
