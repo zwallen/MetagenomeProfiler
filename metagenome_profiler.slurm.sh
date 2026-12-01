@@ -7,7 +7,7 @@
 #SBATCH --ntasks=1
 #SBATCH --time=12:00:00
 #SBATCH --cpus-per-task=10
-#SBATCH --mem=32000
+#SBATCH --mem=120000
 #SBATCH --mail-type=FAIL
 #SBATCH --mail-user=user@institution.edu
 
