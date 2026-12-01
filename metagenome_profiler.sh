@@ -222,7 +222,7 @@ bbduk.sh \
   "outm2=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_R2.fastq.gz" \
   "stats=${SUB_OUT_DIR}/${FILE_NAME}_stats.txt" \
   ftm=5 tpe tbo qtrim=rl trimq=25 minlen=50 ref=adapters,phix \
-  entropy=0.5 entropywindow=50 entropyk=5 \
+  entropy=0.01 entropywindow=50 entropyk=5 \
   "t=${CPU}" \
   "-Xmx${MAX_MEM}m"
 
