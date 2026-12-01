@@ -51,11 +51,11 @@ while getopts ":h1:2:o:r:m:t:" opt; do
     echo "     -t    (Optional) Number of threads (CPUs) to use for   "
     echo "           programs that allow parallelization. Will be     "
     echo "           calculated from available threads/cores if not   "
-    echo "           not provided.                                    "
+    echo "           provided.                                        "
     exit 0 ;;
     1) FASTQ1="$OPTARG" ;;
     2) FASTQ2="$OPTARG" ;;
-    o) OUT_DIR=$(echo $OPTARG | sed 's#/$##') ;;
+    o) OUT_DIR="${OPTARG%/}" ;;
     r) REF="$OPTARG" ;;
     m) MAX_MEM="$OPTARG" ;;
     t) CPU="$OPTARG" ;;
@@ -70,7 +70,7 @@ done
 
 ## Check both forward and reverse reads are specified
 if [[ -z "$FASTQ1" ]] || [[ -z "$FASTQ2" ]]; then
-  echo "ERROR: Argument -1 and -2 is required"
+  echo "ERROR: Arguments -1 and -2 are required"
   exit 1
 fi
 
@@ -90,7 +90,7 @@ if [[ -z "$OUT_DIR" ]]; then
 fi
 
 ## Create output directory if not existing already
-mkdir -p $OUT_DIR
+mkdir -p "$OUT_DIR"
 
 # Reference genome
 
@@ -147,21 +147,21 @@ fi
 # Set genome reference file path and bbmap build
 REF_PATH=~/miniconda3/envs/metagenome_profiler/opt/genome_references
 if [[ "$REF" == "human" ]]; then
-  REF_FILE=${REF_PATH}/${latest_human}
+  REF_FILE="${REF_PATH}/${latest_human}"
   REF_BUILD=1
 fi
 if [[ "$REF" == "mouse" ]]; then
-  REF_FILE=${REF_PATH}/${latest_mouse}
+  REF_FILE="${REF_PATH}/${latest_mouse}"
   REF_BUILD=2
 fi
 
 # Set HUMAnN database paths
 DB_PATH=~/miniconda3/envs/metagenome_profiler/opt/humann_databases
-CHOCO=${DB_PATH}/chocophlan
-UNIREF=${DB_PATH}/uniref
+CHOCO="${DB_PATH}/chocophlan"
+UNIREF="${DB_PATH}/uniref"
 
 echo " "
-echo "*** Host reference: $(echo $REF_FILE | awk -F '/' '{print $NF}') ***"
+echo "*** Host reference: ${REF_FILE##*/} ***"
 echo "*** MetaPhlAn taxonomic database: ${latest_metaphlan_db} ***"
 echo "*** HUMAnN taxonomic database: ${latest_humann_db} ***"
 echo " "
@@ -169,15 +169,12 @@ echo " "
 ##### CREATE DIRECTORY FOR PIPELINE OUTPUT #####
 
 # Extract base file name from forward read file
-FILE_NAME=$(
-  echo $FASTQ1 | \
-  awk -F '/' '{print $NF}' | \
-  awk -F '_R1' '{print $1}'
-)
+FILE_NAME="${FASTQ1##*/}"
+FILE_NAME="${FILE_NAME%%_R1*}"
 
 # Set and create results directory
 RESULTS_DIR="${OUT_DIR}/${FILE_NAME}"
-mkdir -p $RESULTS_DIR
+mkdir -p "$RESULTS_DIR"
 
 echo " "
 echo "*** Directory for output: ${RESULTS_DIR} ***"
@@ -190,15 +187,15 @@ echo "*** Running FastQC on input fastq files ***"
 echo " "
 
 # Set and create sub-directory for output
-SUB_OUT_DIR=${RESULTS_DIR}/1.FastQC_Initial_Reports
-mkdir -p $SUB_OUT_DIR
+SUB_OUT_DIR="${RESULTS_DIR}/1.FastQC_Initial_Reports"
+mkdir -p "$SUB_OUT_DIR"
 
 # Run FastQC
 fastqc \
-  $FASTQ1 \
-  $FASTQ2 \
-  -d $SUB_OUT_DIR \
-  --outdir $SUB_OUT_DIR
+  "$FASTQ1" \
+  "$FASTQ2" \
+  -d "$SUB_OUT_DIR" \
+  --outdir "$SUB_OUT_DIR"
 
 echo " "
 echo "*** Initial FastQC reports complete ***"
@@ -211,26 +208,27 @@ echo "*** Performing QC and low-complexity sequence filtering ***"
 echo " "
 
 # Set and create sub-directories for output
-SUB_OUT_DIR=${RESULTS_DIR}/2.Quality_Controlled_Sequences
-mkdir -p $SUB_OUT_DIR
-mkdir -p ${SUB_OUT_DIR}/Filtered_Sequences
+SUB_OUT_DIR="${RESULTS_DIR}/2.Quality_Controlled_Sequences"
+mkdir -p "$SUB_OUT_DIR"
+mkdir -p "${SUB_OUT_DIR}/Filtered_Sequences"
 
 # Run BBDuk
 bbduk.sh \
-  in=${FASTQ1} \
-  in2=${FASTQ2} \
-  out=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz \
-  out2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz \
-  outm=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_R1.fastq.gz \
-  outm2=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_R2.fastq.gz \
-  stats=${SUB_OUT_DIR}/${FILE_NAME}_stats.txt \
+  "in=${FASTQ1}" \
+  "in2=${FASTQ2}" \
+  "out=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz" \
+  "out2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz" \
+  "outm=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_R1.fastq.gz" \
+  "outm2=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_R2.fastq.gz" \
+  "stats=${SUB_OUT_DIR}/${FILE_NAME}_stats.txt" \
   ftm=5 tpe tbo qtrim=rl trimq=25 minlen=50 ref=adapters,phix \
   entropy=0.5 entropywindow=50 entropyk=5 \
-  t=${CPU} -Xmx${MAX_MEM}m
+  "t=${CPU}" \
+  "-Xmx${MAX_MEM}m"
 
 # Set quality controlled fastq file paths
-QC_FASTQ1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
-QC_FASTQ2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
+QC_FASTQ1="${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz"
+QC_FASTQ2="${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz"
 
 echo " "
 echo "*** QC and low-complexity sequence filtering complete ***"
@@ -243,26 +241,27 @@ echo "*** Performing removal of contaminant host sequences ***"
 echo " "
 
 # Set and create sub-directories for output
-SUB_OUT_DIR=${RESULTS_DIR}/3.Decontaminated_Sequences
-mkdir -p $SUB_OUT_DIR
-mkdir -p ${SUB_OUT_DIR}/Filtered_Sequences
+SUB_OUT_DIR="${RESULTS_DIR}/3.Decontaminated_Sequences"
+mkdir -p "$SUB_OUT_DIR"
+mkdir -p "${SUB_OUT_DIR}/Filtered_Sequences"
 
 # Run BBMap
 bbmap.sh \
-  in1=${QC_FASTQ1} \
-  in2=${QC_FASTQ2} \
-  outu1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz \
-  outu2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz \
-  outm1=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R1.fastq.gz \
-  outm2=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R2.fastq.gz \
-  statsfile=${SUB_OUT_DIR}/${FILE_NAME}_stats.txt \
-  path=${REF_PATH} \
-  build=${REF_BUILD} \
-  t=${CPU} -Xmx${MAX_MEM}m
+  "in1=${QC_FASTQ1}" \
+  "in2=${QC_FASTQ2}" \
+  "outu1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz" \
+  "outu2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz" \
+  "outm1=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R1.fastq.gz" \
+  "outm2=${SUB_OUT_DIR}/Filtered_Sequences/${FILE_NAME}_${REF}_R2.fastq.gz" \
+  "statsfile=${SUB_OUT_DIR}/${FILE_NAME}_stats.txt" \
+  "path=${REF_PATH}" \
+  "build=${REF_BUILD}" \
+  "t=${CPU}" \
+  "-Xmx${MAX_MEM}m"
 
 # Set decontaminated fastq file paths
-QC_DECONTAM_FASTQ1=${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz
-QC_DECONTAM_FASTQ2=${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz
+QC_DECONTAM_FASTQ1="${SUB_OUT_DIR}/${FILE_NAME}_R1.fastq.gz"
+QC_DECONTAM_FASTQ2="${SUB_OUT_DIR}/${FILE_NAME}_R2.fastq.gz"
 
 echo " "
 echo "*** Removal of contaminant host sequences complete ***"
@@ -275,15 +274,15 @@ echo "*** Running final FastQC on processed fastq files ***"
 echo " "
 
 # Set and create sub-directory for output
-SUB_OUT_DIR=${RESULTS_DIR}/4.FastQC_Final_Reports
-mkdir -p $SUB_OUT_DIR
+SUB_OUT_DIR="${RESULTS_DIR}/4.FastQC_Final_Reports"
+mkdir -p "$SUB_OUT_DIR"
 
 # Run FastQC
 fastqc \
-  $QC_DECONTAM_FASTQ1 \
-  $QC_DECONTAM_FASTQ2 \
-  -d $SUB_OUT_DIR \
-  --outdir $SUB_OUT_DIR
+  "$QC_DECONTAM_FASTQ1" \
+  "$QC_DECONTAM_FASTQ2" \
+  -d "$SUB_OUT_DIR" \
+  --outdir "$SUB_OUT_DIR"
 
 echo " "
 echo "*** Final FastQC reports complete ***"
@@ -296,8 +295,8 @@ echo "*** Performing MetaPhlAn taxonomic profiling ***"
 echo " "
 
 # Set and create sub-directory for output
-SUB_OUT_DIR=${RESULTS_DIR}/5.Taxonomic_Profiling
-mkdir -p $SUB_OUT_DIR
+SUB_OUT_DIR="${RESULTS_DIR}/5.Taxonomic_Profiling"
+mkdir -p "$SUB_OUT_DIR"
 
 echo " "
 echo "*** Calculating taxonomic relative abundances (w/o unclassified) ***"
@@ -305,13 +304,13 @@ echo " "
 
 # Run MetaPhlAn to calculate relative abundances w/o unclassified estimation
 metaphlan \
-  ${QC_DECONTAM_FASTQ1},${QC_DECONTAM_FASTQ2} \
+  "${QC_DECONTAM_FASTQ1},${QC_DECONTAM_FASTQ2}" \
   --input_type fastq \
-  --index $latest_metaphlan_db \
-  --mapout ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 \
-  --output_file ${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab.tsv \
+  --index "$latest_metaphlan_db" \
+  --mapout "${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2" \
+  --output_file "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab.tsv" \
   --skip_unclassified_estimation \
-  --nproc $CPU \
+  --nproc "$CPU" \
   --verbose
 
 echo " "
@@ -320,16 +319,16 @@ echo " "
 
 # Run MetaPhlAn to calculate relative abundances w/ unclassified estimation
 metaphlan \
-  ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 \
+  "${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2" \
   --input_type mapout \
-  --index $latest_metaphlan_db \
-  --output_file ${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_unknown.tsv \
-  --nproc $CPU \
+  --index "$latest_metaphlan_db" \
+  --output_file "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_unknown.tsv" \
+  --nproc "$CPU" \
   --verbose
 
 # Extract number of total reads processed
 NREADS=$(
-  bzcat ${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2 | \
+  bzcat "${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2" | \
   grep '#nreads' | \
   awk '{print $2}'
 )
@@ -354,11 +353,12 @@ echo "*** Performing HUMAnN functional profiling ***"
 echo " "
 
 # Set and create sub-directory for output
-SUB_OUT_DIR=${RESULTS_DIR}/6.Functional_Profiling
-mkdir -p $SUB_OUT_DIR
+SUB_OUT_DIR="${RESULTS_DIR}/6.Functional_Profiling"
+mkdir -p "$SUB_OUT_DIR"
 
 # Concatenate forward and reverse reads for temporary input fastq
-zcat $QC_DECONTAM_FASTQ1 $QC_DECONTAM_FASTQ2 > ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq
+TEMP_FASTQ="${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq"
+zcat "$QC_DECONTAM_FASTQ1" "$QC_DECONTAM_FASTQ2" > "$TEMP_FASTQ"
 
 # Set MetaPhlAn options for HUMAnN
 METAPHLAN_OPTIONS="-t rel_ab_w_read_stats \
@@ -367,19 +367,19 @@ METAPHLAN_OPTIONS="-t rel_ab_w_read_stats \
 
 # Run HUMAnN
 humann \
-  --input ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq \
-  --output $SUB_OUT_DIR \
-  --output-basename $FILE_NAME \
-  --nucleotide-database $CHOCO \
-  --protein-database $UNIREF \
+  --input "$TEMP_FASTQ" \
+  --output "$SUB_OUT_DIR" \
+  --output-basename "$FILE_NAME" \
+  --nucleotide-database "$CHOCO" \
+  --protein-database "$UNIREF" \
   --metaphlan-options "$METAPHLAN_OPTIONS" \
   --prescreen-threshold 0.01 \
   --remove-temp-output \
-  --threads $CPU \
+  --threads "$CPU" \
   --verbose
 
 # Remove temporary fastq file
-rm ${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq
+rm "$TEMP_FASTQ"
 
 echo " "
 echo "*** Metagenomics profiling pipeline complete ***"

@@ -27,7 +27,7 @@ You also need:
 Clone the repository and change into it:
 
 ```bash
-git clone <repository-url> MetagenomeProfiler
+git clone https://github.com/zwallen/MetagenomeProfiler.git
 cd MetagenomeProfiler
 ```
 
@@ -46,11 +46,13 @@ The setup process:
 5. Applies currently required HUMAnN 4 alpha compatibility patches.
 6. Copies `metagenome_profiler.sh` into the environment's `bin/` directory.
 
-To set up through SLURM, adjust resources and contact details in `create_environment.slurm.job`, then submit:
+To set up through SLURM, adjust resources and contact details in `create_environment.slurm.sh`, then submit:
 
 ```bash
-sbatch create_environment.slurm.job
+sbatch create_environment.slurm.sh
 ```
+
+The maximum memory and number of CPUs are adjusted automatically based on the `#SBATCH --mem` and `#SBATCH --cpus-per-task` values. The launcher reserves ~10% from the requested memory for non-Java overhead and passes the remainder to BBTools.
 
 ## Running the pipeline
 
@@ -92,22 +94,20 @@ metagenome_profiler.sh \
 
 ## SLURM execution
 
-Copy the `metagenome_profiler.slurm.job` job script to where you need it and adjust the `#SBATCH` resource directives and email address as needed. Then submit supplying the same arguments as the main pipeline script without the parameter prefixes:
+Copy the `metagenome_profiler.slurm.sh` job script to where you need it and adjust the `#SBATCH` resource directives and email address as needed. Then submit supplying the input fastq files, output directory, and genome reference type:
 
 ```bash
-sbatch metagenome_profiler.slurm.job \
+sbatch metagenome_profiler.slurm.sh \
   /path/to/sample_R1.fastq.gz \
   /path/to/sample_R2.fastq.gz \
   /path/to/output-parent-directory \
-  human \
-  24000 \
-  10
+  human
 ```
 
-The SLURM job script activates the Conda environment before running the same scheduler-independent pipeline command used for local execution. The arguments passed to the SLURM job script are carried over to the respective parameters of the pipeline.
+The SLURM job script activates the Conda environment before running the same scheduler-independent pipeline command used for local execution. The arguments passed to the SLURM job script are carried over to the respective parameters of the pipeline. The maximum memory and number of CPUs are adjusted automatically based on the `#SBATCH --mem` and `#SBATCH --cpus-per-task` values. The launcher reserves ~10% from the requested memory for non-Java overhead and passes the remainder to BBTools.
 
 > [!IMPORTANT]
-> Make sure to specify all parameters when using the SLURM script, so they carry over correctly to the pipeline script.
+> While specifying the genome reference type is optional for the main pipeline script, it is required for the SLURM job script. Make sure to always specify the genome reference type when using the SLURM script, so it carries over correctly to the pipeline script.
 
 ## Output layout
 

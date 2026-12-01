@@ -7,7 +7,7 @@
 #SBATCH --ntasks=1
 #SBATCH --time=12:00:00
 #SBATCH --cpus-per-task=10
-#SBATCH --mem-per-cpu=24000
+#SBATCH --mem=32000
 #SBATCH --mail-type=FAIL
 #SBATCH --mail-user=user@institution.edu
 
@@ -18,18 +18,18 @@ source ~/miniconda3/etc/profile.d/conda.sh
 conda activate metagenome_profiler
 
 # Specify arguments
-FASTQ_R1=$1
-FASTQ_R2=$2
-OUT_DIR=$3
-REF=$4
-MAX_MEM=$5
-CPU=$6
+FASTQ_R1="$1"
+FASTQ_R2="$2"
+OUT_DIR="$3"
+REF="$4"
+MAX_MEM=$((SLURM_MEM_PER_NODE * 90 / 100))
+CPU="${SLURM_CPUS_PER_TASK:-1}"
 
 # Run metagenome profiler
 metagenome_profiler.sh \
-  -1 $FASTQ_R1 \
-  -2 $FASTQ_R2 \
-  -o $OUT_DIR \
-  -r $REF \
-  -m $MAX_MEM \
-  -t $CPU
+  -1 "$FASTQ_R1" \
+  -2 "$FASTQ_R2" \
+  -o "$OUT_DIR" \
+  -r "$REF" \
+  -m "$MAX_MEM" \
+  -t "$CPU"
