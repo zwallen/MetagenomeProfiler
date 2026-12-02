@@ -128,8 +128,25 @@ if [[ ! "$CPU" =~ ^[0-9]+$ ]] || (( CPU <= 0 )); then
   exit 1
 fi
 
-# Start run time capture
+# Start run time capture and log file
 SECONDS=0
+
+##### CREATE DIRECTORY FOR PIPELINE OUTPUT #####
+
+# Extract base file name from forward read file
+FILE_NAME="${FASTQ1##*/}"
+FILE_NAME="${FILE_NAME%%_R1*}"
+
+# Set and create results directory
+RESULTS_DIR="${OUT_DIR}/${FILE_NAME}"
+mkdir -p "$RESULTS_DIR"
+
+# Start log file
+exec > >(tee "${RESULTS_DIR}/${FILE_NAME}.log") 2>&1
+
+echo " "
+echo "*** Directory for output: ${RESULTS_DIR} ***"
+echo " "
 
 ##### SET REFERENCE GENOMES AND DATABASES #####
 
@@ -164,20 +181,6 @@ echo " "
 echo "*** Host reference: ${REF_FILE##*/} ***"
 echo "*** MetaPhlAn taxonomic database: ${latest_metaphlan_db} ***"
 echo "*** HUMAnN taxonomic database: ${latest_humann_db} ***"
-echo " "
-
-##### CREATE DIRECTORY FOR PIPELINE OUTPUT #####
-
-# Extract base file name from forward read file
-FILE_NAME="${FASTQ1##*/}"
-FILE_NAME="${FILE_NAME%%_R1*}"
-
-# Set and create results directory
-RESULTS_DIR="${OUT_DIR}/${FILE_NAME}"
-mkdir -p "$RESULTS_DIR"
-
-echo " "
-echo "*** Directory for output: ${RESULTS_DIR} ***"
 echo " "
 
 ##### INITIAL FASTQC REPORT #####
