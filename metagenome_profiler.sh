@@ -13,15 +13,6 @@ set -euo pipefail
 # for further statistical analyses.                          #
 ##############################################################
 
-echo " "
-echo "**************************************************************"
-echo "*** Whole Genome Shotgun Metagenomic Processing Pipeline   ***"
-echo "*** Last updated: 30 Nov 2026                              ***"
-echo "**************************************************************"
-echo " "
-echo "*** $(date) ***"
-echo " "
-
 ##### ARGUMENT PARSING #####
 
 # Initialize variables
@@ -145,6 +136,7 @@ mkdir -p "$RESULTS_DIR"
 exec > >(tee "${RESULTS_DIR}/${FILE_NAME}.log") 2>&1
 
 echo " "
+echo "*** Run date/time: $(date) ***"
 echo "*** Directory for output: ${RESULTS_DIR} ***"
 echo " "
 
