@@ -293,9 +293,11 @@ echo " "
 SUB_OUT_DIR="${RESULTS_DIR}/5.Taxonomic_Profiling"
 mkdir -p "$SUB_OUT_DIR"
 
-echo " "
-echo "*** Calculating taxonomic relative abundances ***"
-echo " "
+# Remove mapping file if present from previous run
+MAP_FILE="${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2"
+if [[ -f "$MAP_FILE" ]]; then
+  rm "$MAP_FILE"
+fi
 
 # Run MetaPhlAn
 metaphlan \
@@ -303,9 +305,8 @@ metaphlan \
   --input_type fastq \
   -t rel_ab_w_read_stats \
   --index "$latest_metaphlan_db" \
-  --mapout "${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2" \
+  --mapout "$MAP_FILE" \
   --output_file "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab.tsv" \
-  --force \
   --nproc "$CPU" \
   --verbose
 
@@ -345,6 +346,10 @@ humann \
 
 # Remove temporary fastq file
 rm "$TEMP_FASTQ"
+
+echo " "
+echo "*** Functional profiling complete ***"
+echo " "
 
 echo " "
 echo "*** Metagenomics profiling pipeline complete ***"
