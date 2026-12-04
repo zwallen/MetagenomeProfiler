@@ -1,12 +1,12 @@
 # MetagenomeProfiler
 
-MetagenomeProfiler is a reproducible whole-genome shotgun metagenomics workflow for paired-end Illumina reads. It performs initial quality assessment, adapter/quality/low-complexity filtering, host-read removal, final quality assessment, MetaPhlAn taxonomic profiling, and HUMAnN functional profiling.
+This repository houses a reproducible whole-genome shotgun metagenomics pipeline for paired-end Illumina reads. It performs initial quality assessment, adapter/quality/low-complexity filtering, host-read removal, final quality assessment, MetaPhlAn taxonomic profiling, and HUMAnN functional profiling.
 
-The project is intended for Linux systems and HPC environments. A SLURM launcher is included, while the pipeline itself is scheduler-independent and can also be run directly from a shell.
+The pipeline is intended for Linux systems and HPC environments. A SLURM launcher is included, while the pipeline itself is scheduler-independent and can also be run directly from a shell.
 
 ## Requirements
 
-Before creating the environment, install Miniconda3 in your home directory so that this file exists:
+Before creating the environment needed to run the pipeline, install Miniconda3 in your home directory so that this file exists:
 
 ```text
 $HOME/miniconda3/etc/profile.d/conda.sh
@@ -31,7 +31,7 @@ git clone https://github.com/zwallen/MetagenomeProfiler.git
 cd MetagenomeProfiler
 ```
 
-Create the Conda environment and download/index the required reference resources. The two arguments are maximum memory in MB and CPU count, respectively:
+Create the Conda environment and download/index the required reference resources. The required two arguments are maximum memory in MB (for java applications) and CPU count, respectively:
 
 ```bash
 bash create_environment.sh 24000 10
@@ -46,7 +46,7 @@ The setup process:
 5. Applies currently required HUMAnN 4 alpha compatibility patches.
 6. Copies `metagenome_profiler.sh` into the environment's `bin/` directory.
 
-To set up through SLURM, adjust resources and contact details in `create_environment.slurm.sh`, then submit:
+To set up through SLURM, adjust the `#SBATCH` resources and contact details in `create_environment.slurm.sh`, then submit:
 
 ```bash
 sbatch create_environment.slurm.sh
@@ -75,22 +75,22 @@ metagenome_profiler.sh \
   -t 10
 ```
 
-`-o` names the parent directory for pipeline output. MetagenomeProfiler creates it if needed, then creates a sample-specific results directory inside it.
+`-o` names the parent directory for pipeline output. The pipeline script creates it if needed, then creates a sample-specific results directory inside it.
 
 ### Parameters
 
 | Option | Meaning |
 | --- | --- |
-| `-1` | R1/forward FASTQ file; its filename must contain `_R1`. |
-| `-2` | R2/reverse FASTQ file; its filename must contain `_R2`. |
-| `-o` | Parent directory for pipeline output; created if it does not exist. |
-| `-r` | Host reference: `human` or `mouse`; default: `human`. |
-| `-m` | Maximum memory in MB supplied to BBTools. If omitted, the pipeline estimates available memory with Linux `free`. |
-| `-t` | Number of CPUs/threads. If omitted, the pipeline uses Linux `nproc`. |
+| `-1` | (Required) R1/forward FASTQ file; its filename must contain `_R1`. |
+| `-2` | (Required) R2/reverse FASTQ file; its filename must contain `_R2`. |
+| `-o` | (Required) Parent directory for pipeline output; created if it does not exist. |
+| `-r` | (Optional) Host reference: `human` or `mouse`; default is `human`. |
+| `-m` | (Optional) Maximum memory in MB supplied to BBTools. If omitted, the pipeline uses 80% of free memory. |
+| `-t` | (Optional) Number of CPUs/threads. If omitted, the pipeline uses Linux `nproc` to detect the available number of CPUs. |
 | `-h` | Print command-line help. |
 
 > [!IMPORTANT]
-> For reliable resource use on HPC systems, provide both `-m` and `-t` explicitly.
+> The default behavior of the `-m` and `-t` parameters is a fallback to protect against the pipeline automatically erroring out. It is highly recommended you provide your own max memory threshold to make sure that the programs in the pipeline do not utilize too much memory, which will cause a memory error.
 
 ## SLURM execution
 

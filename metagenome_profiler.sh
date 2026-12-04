@@ -333,8 +333,8 @@ NREADS=$(
 awk \
   -v nreads="$NREADS" \
   'BEGIN{OFS="\t"}
-    /^#/ {sub(/additional_species/, "counts\tadditional_species"); print; next}
-    {printf "%s\t%s\t%s\t%.0f\t%s\n", $1,$2,$3,($3/100)*nreads,$4}
+    /^#/ {sub(/additional_species/, "estimated_counts\tadditional_species"); print; next}
+    {printf "%s\t%s\t%s\t%.10g\t%s\n", $1,$2,$3,($3/100)*nreads,$4}
   ' "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_unknown.tsv" \
   > "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_counts.tsv"
 
@@ -357,9 +357,7 @@ TEMP_FASTQ="${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq"
 zcat "$QC_DECONTAM_FASTQ1" "$QC_DECONTAM_FASTQ2" > "$TEMP_FASTQ"
 
 # Set MetaPhlAn options for HUMAnN
-METAPHLAN_OPTIONS="-t rel_ab_w_read_stats \
-  --skip_unclassified_estimation \
-  --index ${latest_humann_db}"
+METAPHLAN_OPTIONS="-t rel_ab_w_read_stats --index ${latest_humann_db}"
 
 # Run HUMAnN
 humann \
