@@ -294,49 +294,20 @@ SUB_OUT_DIR="${RESULTS_DIR}/5.Taxonomic_Profiling"
 mkdir -p "$SUB_OUT_DIR"
 
 echo " "
-echo "*** Calculating taxonomic relative abundances (w/o unclassified) ***"
+echo "*** Calculating taxonomic relative abundances ***"
 echo " "
 
-# Run MetaPhlAn to calculate relative abundances w/o unclassified estimation
+# Run MetaPhlAn
 metaphlan \
   "${QC_DECONTAM_FASTQ1},${QC_DECONTAM_FASTQ2}" \
   --input_type fastq \
+  -t rel_ab_w_read_stats \
   --index "$latest_metaphlan_db" \
   --mapout "${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2" \
   --output_file "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab.tsv" \
-  --skip_unclassified_estimation \
   --force \
   --nproc "$CPU" \
   --verbose
-
-echo " "
-echo "*** Calculating taxonomic relative abundances (w/ unclassified) ***"
-echo " "
-
-# Run MetaPhlAn to calculate relative abundances w/ unclassified estimation
-metaphlan \
-  "${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2" \
-  --input_type mapout \
-  --index "$latest_metaphlan_db" \
-  --output_file "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_unknown.tsv" \
-  --nproc "$CPU" \
-  --verbose
-
-# Extract number of total reads processed
-NREADS=$(
-  bzcat "${SUB_OUT_DIR}/${FILE_NAME}.bowtie2.bz2" | \
-  grep '#nreads' | \
-  awk '{print $2}'
-)
-
-# Calculate count data by multiplying relative abundances and total number of reads 
-awk \
-  -v nreads="$NREADS" \
-  'BEGIN{OFS="\t"}
-    /^#/ {sub(/additional_species/, "estimated_counts\tadditional_species"); print; next}
-    {printf "%s\t%s\t%s\t%.10g\t%s\n", $1,$2,$3,($3/100)*nreads,$4}
-  ' "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_unknown.tsv" \
-  > "${SUB_OUT_DIR}/${FILE_NAME}_metaphlan_rel_ab_w_counts.tsv"
 
 echo " "
 echo "*** Taxonomic profiling complete ***"
@@ -357,7 +328,7 @@ TEMP_FASTQ="${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq"
 zcat "$QC_DECONTAM_FASTQ1" "$QC_DECONTAM_FASTQ2" > "$TEMP_FASTQ"
 
 # Set MetaPhlAn options for HUMAnN
-METAPHLAN_OPTIONS="-t rel_ab_w_read_stats --index ${latest_metaphlan_db}"
+METAPHLAN_OPTIONS="-t rel_ab_w_read_stats --index ${latest_humann_db}"
 
 # Run HUMAnN
 humann \
