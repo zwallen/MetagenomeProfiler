@@ -357,7 +357,7 @@ TEMP_FASTQ="${SUB_OUT_DIR}/${FILE_NAME}.temp.fastq"
 zcat "$QC_DECONTAM_FASTQ1" "$QC_DECONTAM_FASTQ2" > "$TEMP_FASTQ"
 
 # Set MetaPhlAn options for HUMAnN
-METAPHLAN_OPTIONS="-t rel_ab_w_read_stats --index ${latest_humann_db}"
+METAPHLAN_OPTIONS="-t rel_ab_w_read_stats --index ${latest_metaphlan_db}"
 
 # Run HUMAnN
 humann \
