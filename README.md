@@ -129,7 +129,7 @@ The taxonomic directory contains MetaPhlAn relative-abundance profiles, includin
 
 The pipeline intentionally uses MetaPhlAn's default database location. Setup installs the specific database indexes used by the workflow, while the pipeline passes explicit `--index` values to select them:
 
-- MetaPhlAn taxonomic profiling: `mpa_vJan26_CHOCOPhlAnSGB_202605`
+- MetaPhlAn taxonomic profiling: `mpa_vJan26_CHOCOPhlAnSGB_202611`
 - HUMAnN prescreening: `mpa_vOct22_CHOCOPhlAnSGB_202403`
 
 HUMAnN databases and host references are stored beneath the environment at `$HOME/miniconda3/envs/metagenome_profiler/opt/`. Keep the environment, installed databases, and pipeline scripts together to preserve reproducibility.
