@@ -9,6 +9,6 @@ dependencies:
   - fastqc=0.13.0
   - multiqc=1.35
   - bbmap=40.05
-  - metaphlan=4.2.6
+  - metaphlan=4.3
   - humann=4.0.0a1
   - kraken2=2.17.2
