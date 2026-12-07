@@ -53,7 +53,7 @@ bbmap.sh \
 ## MetaPhlAn CHOCOPhlAn SGB databases
 metaphlan \
   --install \
-  --index mpa_vJan26_CHOCOPhlAnSGB_202605 \
+  --index mpa_vJan26_CHOCOPhlAnSGB_202611 \
   --nproc "$CPU"
 
 metaphlan \

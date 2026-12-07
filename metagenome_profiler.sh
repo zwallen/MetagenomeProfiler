@@ -145,7 +145,7 @@ echo " "
 # Set latest genome reference files and databases
 latest_human=GCF_000001405.40_GRCh38.p14_genomic.fna
 latest_mouse=GCF_000001635.27_GRCm39_genomic.fna
-latest_metaphlan_db=mpa_vJan26_CHOCOPhlAnSGB_202605
+latest_metaphlan_db=mpa_vJan26_CHOCOPhlAnSGB_202611
 latest_humann_db=mpa_vOct22_CHOCOPhlAnSGB_202403
 
 # If reference type is empty, set as "human"
