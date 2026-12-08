@@ -2,18 +2,42 @@
 
 set -euo pipefail
 
-##############################################################
-# Whole Genome Shotgun Metagenomic Processing Pipeline       #
-# Last updated: 30 Nov 2026                                  #
-#                                                            #
-# Description: This pipeline wraps various programs to       #
-# process raw paired-end whole genome shotgun metagenomic    #
-# sequences. The end product of this pipeline are taxonomic  #
-# and functional (gene and pathway) profiles that are ready  #
-# for further statistical analyses.                          #
-##############################################################
-
 ##### ARGUMENT PARSING #####
+
+# Set usage message
+usage() {
+cat <<'EOF'
+
+Usage:
+  metagenome_profiler.sh \
+    -1 /path/to/sample_R1.fastq.gz \
+    -2 /path/to/sample_R1.fastq.gz \
+    -o /path/to/output_directory \
+    [options]
+
+Required:
+  -1  Path to fastq file for the forward (R1) reads.
+  -2  Path to fastq file for the reverse (R2) reads.
+  -o  Directory to put output of pipeline.
+
+Options:
+  -r  Host reference genome to use, either human or mouse. Default: human.
+  -m  Max memory in MB to use when running pipeline. Default: Use 80% of 
+      available memory.
+  -t  Number of CPUs to use for parallized processes. Default: Use available
+      processors as calculated by nproc.
+  -h  Show this help message.
+
+Expected file naming:
+  Each forward read filename must contain "_R1" and its mate must have the same
+  file name except with "_R2".
+
+Examples:
+  sample_R1.fastq.gz      sample_R2.fastq.gz
+  sample_R1_001.fastq.gz  sample_R2_001.fastq.gz
+
+EOF
+}
 
 # Initialize variables
 FASTQ1=""
@@ -26,32 +50,15 @@ CPU=""
 # Parse arguments
 while getopts ":h1:2:o:r:m:t:" opt; do
   case $opt in
-    h)
-    echo " Parameters:                                                "
-    echo "     -h    Print the parameter list below then exit.        "
-    echo "                                                            "
-    echo " Required analysis parameters                               "
-    echo "     -1    Path to fastq file for the forward (R1) reads.   "
-    echo "     -2    Path to fastq file for the reverse (R2) reads.   "
-    echo "     -o    Directory to put output of pipeline.             "
-    echo "     -r    (Optional) Host reference genome to use, either  "
-    echo "           'human' or 'mouse'. Default is to use human.     "
-    echo "     -m    (Optional) Max memory in MB to use when running  "
-    echo "           pipeline steps. Will be calculated from available"
-    echo "           memory if not provided.                          "
-    echo "     -t    (Optional) Number of threads (CPUs) to use for   "
-    echo "           programs that allow parallelization. Will be     "
-    echo "           calculated from available threads/cores if not   "
-    echo "           provided.                                        "
-    exit 0 ;;
+    h) usage; exit 0 ;;
     1) FASTQ1="$OPTARG" ;;
     2) FASTQ2="$OPTARG" ;;
     o) OUT_DIR="${OPTARG%/}" ;;
     r) REF="$OPTARG" ;;
     m) MAX_MEM="$OPTARG" ;;
     t) CPU="$OPTARG" ;;
-    \?) echo "Invalid option: $OPTARG" 1>&2; exit 1 ;;
-    :) echo "Invalid option: $OPTARG requires an argument" 1>&2; exit 1 ;;
+    \?) echo "Invalid option: $OPTARG"; exit 1 ;;
+    :) echo "Invalid option: $OPTARG requires an argument"; exit 1 ;;
   esac
 done
 
@@ -88,7 +95,7 @@ mkdir -p "$OUT_DIR"
 ## If reference type specified, check its a correct option
 if [[ ! -z "$REF" ]]; then
   if [[ "$REF" != "human" ]] && [[ "$REF" != "mouse" ]]; then
-    echo "ERROR: Argument -r should be either 'human' or 'mouse'"
+    echo "ERROR: -r must be either 'human' or 'mouse'"
     exit 1
   fi
 fi

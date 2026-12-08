@@ -90,8 +90,9 @@ sed -i 's/--bowtie2out/--mapout/' \
 sed -i "s/m = re.match('/m = re.match(r'/" \
   "${ENV_PATH}/lib/python3.12/site-packages/humann/quantify/MinPath12hmp.py"
 
-# Copy over pipeline script to environment bin
+# Copy over pipeline script and sbatch launcher script to environment bin
 install -m 755 metagenome_profiler.sh "${ENV_PATH}/bin/"
+install -m 755 process_metagenome_dataset.sh "${ENV_PATH}/bin/"
 
 echo " "
 echo "*** Metagenome profiler environment setup has completed ***"
