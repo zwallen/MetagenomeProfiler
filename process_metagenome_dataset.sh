@@ -165,18 +165,15 @@ echo " "
 
 # Submit job for each file pair
 SUBMITTED=0
-for i in "${!R1_FILES[@]}"; do
-  # Get file and sample names
-  r1="${R1_FILES[$i]}"
-  r2="${R2_FILES[$i]}"
+for r1 in "${R1_FILES[@]}"; do
+  r2="${r1/_R1/_R2}"
   sample="$(basename "$r1")"
   sample="${sample%%_R1*}"
-  
-  # Submit job
+
   submission="$(sbatch "$SLURM_SCRIPT" "$r1" "$r2" "$OUT_DIR" "$REF")"
   echo "$sample: $submission"
   ((SUBMITTED += 1))
-  sleep 1 
+  sleep 1
 done
 
 echo " "
