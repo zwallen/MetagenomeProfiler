@@ -21,8 +21,8 @@ Required:
   -r  Host reference genome to use: human or mouse.
 
 Options:
-  -s  Path to metagenome_profiler.slurm.sh. Default: Expects that the 
-      metagenome_profiler.slurm.sh in the same directory as this script.
+  -s  Path to metagenome_profiler.slurm.job. Default: Expects that the 
+      metagenome_profiler.slurm.job in the same directory as this script.
   -h  Show this help message
 
 Expected file naming:
@@ -87,7 +87,7 @@ fi
 ## Set SLURM script default location if not provided
 if [[ -z "$SLURM_SCRIPT" ]]; then
   SCRIPT_DIR="$(pwd)"
-  SLURM_SCRIPT="${SCRIPT_DIR}/metagenome_profiler.slurm.sh"
+  SLURM_SCRIPT="${SCRIPT_DIR}/metagenome_profiler.slurm.job"
 fi
 
 ## Check to make sure SLURM script can be found

@@ -94,10 +94,10 @@ metagenome_profiler.sh \
 
 ## SLURM execution
 
-Copy the `metagenome_profiler.slurm.sh` job script to where you need it and adjust the `#SBATCH` resource directives and email address as needed. Then submit supplying the input fastq files, output directory, and genome reference type:
+Copy the `metagenome_profiler.slurm.job` job script to where you need it and adjust the `#SBATCH` resource directives and email address as needed. Then submit supplying the input fastq files, output directory, and genome reference type:
 
 ```bash
-sbatch metagenome_profiler.slurm.sh \
+sbatch metagenome_profiler.slurm.job \
   /path/to/sample_R1.fastq.gz \
   /path/to/sample_R2.fastq.gz \
   /path/to/output-parent-directory \
