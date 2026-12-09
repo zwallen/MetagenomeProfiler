@@ -166,11 +166,24 @@ echo " "
 # Submit job for each file pair
 SUBMITTED=0
 for r1 in "${R1_FILES[@]}"; do
+  # Re-generate R2 file name
   r2="${r1/_R1/_R2}"
+  
+  # Capture base file name
   sample="$(basename "$r1")"
   sample="${sample%%_R1*}"
 
-  submission="$(sbatch "$SLURM_SCRIPT" "$r1" "$r2" "$OUT_DIR" "$REF")"
+  # Perform sbatch submission
+  submission="$(
+    sbatch \
+      --job-name="$sample" \
+      "$SLURM_SCRIPT" \
+      "$r1" \
+      "$r2" \
+      "$OUT_DIR" \
+      "$REF"
+  )"
+
   echo "$sample: $submission"
   ((SUBMITTED += 1))
   sleep 1
