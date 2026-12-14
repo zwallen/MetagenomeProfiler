@@ -125,7 +125,7 @@ echo " "
 echo "Merging functional profiles..."
 echo " "
 
-TEMP_DIR="$TEMP_DIR"
+TEMP_DIR="${OUT_DIR}/tmp"
 mkdir -p "$TEMP_DIR"
 
 echo " "
