@@ -125,20 +125,30 @@ echo " "
 echo "Merging functional profiles..."
 echo " "
 
-TEMP_DIR="${OUT_DIR}/tmp"
+TEMP_DIR="$TEMP_DIR"
 mkdir -p "$TEMP_DIR"
+
+echo " "
+echo "Copying functional profiles to temp directory ${TEMP_DIR}"
+
 cp "${HUMANN_GENE_PROFILES[@]}" "$TEMP_DIR"
 cp "${HUMANN_RXN_PROFILES[@]}" "$TEMP_DIR"
 cp "${HUMANN_PATH_PROFILES[@]}" "$TEMP_DIR"
+
+echo "Done"
+echo " "
 
 echo " "
 echo "Merging gene families..."
 
 MERGED_HUMANN_GENE_PROFILE="${OUT_DIR}/humann_genefamilies.tsv"
 humann_join_tables \
-  -i "${OUT_DIR}/tmp" \
+  -i "$TEMP_DIR" \
   -o "$MERGED_HUMANN_GENE_PROFILE" \
   --file_name _2_genefamilies
+HEADER="$(head -n1 "$MERGED_HUMANN_GENE_PROFILE" | awk -F'\t' '{print $1}')"
+sed -i "s/${HEADER}/GeneFamily/" "$MERGED_HUMANN_GENE_PROFILE"
+sed -i "1i ${HEADER}" "$MERGED_HUMANN_GENE_PROFILE"
 
 echo "Done"
 echo " "
@@ -148,9 +158,12 @@ echo "Merging reactions..."
 
 MERGED_HUMANN_RXN_PROFILE="${OUT_DIR}/humann_reactions.tsv"
 humann_join_tables \
-  -i "${OUT_DIR}/tmp" \
+  -i "$TEMP_DIR" \
   -o "$MERGED_HUMANN_RXN_PROFILE" \
   --file_name _3_reactions
+HEADER="$(head -n1 "$MERGED_HUMANN_RXN_PROFILE" | awk -F'\t' '{print $1}')"
+sed -i "s/${HEADER}/Reaction/" "$MERGED_HUMANN_RXN_PROFILE"
+sed -i "1i ${HEADER}" "$MERGED_HUMANN_RXN_PROFILE"
 
 echo "Done"
 echo " "
@@ -160,9 +173,12 @@ echo "Merging pathways..."
 
 MERGED_HUMANN_PATH_PROFILE="${OUT_DIR}/humann_pathabundance.tsv"
 humann_join_tables \
-  -i "${OUT_DIR}/tmp" \
+  -i "$TEMP_DIR" \
   -o "$MERGED_HUMANN_PATH_PROFILE" \
   --file_name _4_pathabundance
+HEADER="$(head -n1 "$MERGED_HUMANN_PATH_PROFILE" | awk -F'\t' '{print $1}')"
+sed -i "s/${HEADER}/Pathway/" "$MERGED_HUMANN_PATH_PROFILE"
+sed -i "1i ${HEADER}" "$MERGED_HUMANN_PATH_PROFILE"
 
 echo "Done"
 echo " "

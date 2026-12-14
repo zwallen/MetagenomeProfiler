@@ -154,11 +154,12 @@ fi
 
 # Give summary of file parsing
 echo " "
-echo "Found ${#R1_FILES[@]} paired-end sample(s)."
-echo "Input directory:  $IN_DIR"
-echo "Output directory: $OUT_DIR"
-echo "Host reference:   $REF"
-echo "SLURM launcher:   $SLURM_SCRIPT"
+echo "*** Input directory:  $IN_DIR"
+echo "*** Output directory: $OUT_DIR"
+echo "*** Host reference:   $REF"
+echo "*** SLURM launcher:   $SLURM_SCRIPT"
+echo " "
+echo "*** Found ${#R1_FILES[@]} paired-end sample(s)."
 echo " "
 
 ##### JOB SUBMISSIONS #####
